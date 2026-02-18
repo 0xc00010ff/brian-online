@@ -125,6 +125,8 @@ export function EffectScene() {
   }, [isMobile])
 
   useEffect(() => {
+    if (isMobile) return // Mouse tracking not needed on mobile
+
     const handleMouseMove = (e: MouseEvent) => {
       if (containerRef.current) {
         const rect = containerRef.current.getBoundingClientRect()
@@ -142,7 +144,14 @@ export function EffectScene() {
     const container = containerRef.current
     if (container) {
       container.addEventListener("mousemove", handleMouseMove)
+      return () => container.removeEventListener("mousemove", handleMouseMove)
+    }
+  }, [isMobile])
 
+  // Track resolution
+  useEffect(() => {
+    const container = containerRef.current
+    if (container) {
       const rect = container.getBoundingClientRect()
       setResolution(new Vector2(rect.width, rect.height))
 
@@ -151,19 +160,62 @@ export function EffectScene() {
         setResolution(new Vector2(rect.width, rect.height))
       }
       window.addEventListener("resize", handleResize)
-
-      return () => {
-        container.removeEventListener("mousemove", handleMouseMove)
-        window.removeEventListener("resize", handleResize)
-      }
+      return () => window.removeEventListener("resize", handleResize)
     }
   }, [])
+
+  // Orbital light animation for mobile (replaces mouse-following glow)
+  useEffect(() => {
+    if (!isMobile) return
+
+    let lastTime = performance.now()
+    let elapsed = 0
+    let animId: number
+
+    const animate = (now: number) => {
+      const delta = (now - lastTime) / 1000
+      lastTime = now
+      elapsed += delta
+
+      const period = 10 // seconds for full orbit
+      const t = (elapsed % period) / period
+      const angle = Math.PI * 2 * t
+
+      const vw = window.innerWidth
+      const vh = window.innerHeight
+
+      // Elliptical orbital arc
+      // Upper arc (left→right) passes near hero text at ~12vh from top
+      const orbX = vw * (0.5 - 0.55 * Math.cos(angle))
+      const orbYFromTop = vh * (0.22 - 0.10 * Math.sin(angle))
+
+      // Convert to canvas container coordinates for shader glow
+      if (containerRef.current) {
+        const rect = containerRef.current.getBoundingClientRect()
+        const containerYFromTop = orbYFromTop - rect.top
+        setMousePos(new Vector2(orbX, rect.height - containerYFromTop))
+      }
+
+      // Convert to text-relative coordinates for text gradient
+      if (textRef.current) {
+        const textRect = textRef.current.getBoundingClientRect()
+        setTextRelMouse({ x: orbX - textRect.left, y: orbYFromTop - textRect.top })
+      }
+
+      animId = requestAnimationFrame(animate)
+    }
+
+    animId = requestAnimationFrame(animate)
+    return () => cancelAnimationFrame(animId)
+  }, [isMobile])
 
   const textRef = useRef<HTMLHeadingElement>(null)
   const [textRelMouse, setTextRelMouse] = useState({ x: -9999, y: -9999 })
 
-  // Track mouse relative to text element using the container mousemove
+  // Track mouse relative to text element (desktop only; mobile uses orbital animation)
   useEffect(() => {
+    if (isMobile) return
+
     const updateTextMouse = (e: MouseEvent) => {
       if (textRef.current) {
         const rect = textRef.current.getBoundingClientRect()
@@ -172,7 +224,7 @@ export function EffectScene() {
     }
     window.addEventListener("mousemove", updateTextMouse)
     return () => window.removeEventListener("mousemove", updateTextMouse)
-  }, [])
+  }, [isMobile])
 
   const baseStyle: React.CSSProperties = {
     fontFamily: "system-ui, -apple-system, sans-serif",
