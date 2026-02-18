@@ -76,8 +76,11 @@ function FacePortrait({ normalizedMouse, isMobile, scrollProgress }: { normalize
     const driftX = Math.sin(elapsed * 0.7) * 0.003 + Math.sin(elapsed * 1.3) * 0.002
     const driftY = Math.sin(elapsed * 0.5) * 0.002 + Math.sin(elapsed * 1.1) * 0.0015
 
+    // On mobile, scroll moves face downward within canvas
+    const scrollShiftY = isMobile ? -scrollProgress * viewport.height * 0.3 : 0
+
     meshRef.current.position.x = baseX + mobileOffsetX + driftX
-    meshRef.current.position.y = mobileOffsetY + breathOffset + driftY
+    meshRef.current.position.y = mobileOffsetY + scrollShiftY + breathOffset + driftY
   })
 
   return (
