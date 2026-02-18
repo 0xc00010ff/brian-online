@@ -37,7 +37,7 @@ function FacePortrait({ normalizedMouse, isMobile, scrollProgress }: { normalize
 
     if (isMobile) {
       // On mobile, scroll drives vertical gaze: scrolling down = look down
-      targetX = scrollProgress * 0.3
+      targetX = 0.08 + scrollProgress * 0.3
       targetY = 0.02
     } else {
       // Desktop: mouse-driven gaze
