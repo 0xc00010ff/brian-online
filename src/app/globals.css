@@ -13,3 +13,10 @@ html, body {
   background: #000000;
 }
 
+@media (max-width: 1000px) {
+  html, body {
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+}
+

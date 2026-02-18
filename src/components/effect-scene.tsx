@@ -7,7 +7,7 @@ import { useTexture } from "@react-three/drei"
 import { Vector2, Mesh, MathUtils } from "three"
 import { AsciiEffect } from "./ascii-effect"
 
-function FacePortrait({ normalizedMouse }: { normalizedMouse: Vector2 }) {
+function FacePortrait({ normalizedMouse, isMobile, scrollProgress }: { normalizedMouse: Vector2; isMobile: boolean; scrollProgress: number }) {
   const meshRef = useRef<Mesh>(null)
   const { viewport } = useThree()
 
@@ -20,6 +20,10 @@ function FacePortrait({ normalizedMouse }: { normalizedMouse: Vector2 }) {
   const planeWidth = planeHeight * aspect
   const baseX = (viewport.width - planeWidth) / 2
 
+  // Mobile offset: shift face down and to the right
+  const mobileOffsetX = isMobile ? viewport.width * 0.08 : 0
+  const mobileOffsetY = isMobile ? -viewport.height * 0.25 : 0
+
   // Smoothed rotation targets
   const smoothed = useRef({ x: 0, y: 0 })
   const breathTime = useRef(0)
@@ -27,11 +31,22 @@ function FacePortrait({ normalizedMouse }: { normalizedMouse: Vector2 }) {
   useFrame((_, delta) => {
     if (!meshRef.current) return
 
-    // Offset so ~100px up and left of center is the neutral "at rest" gaze
-    const offsetX = normalizedMouse.x + 0.13
-    const offsetY = normalizedMouse.y + 0.25
-    const targetY = offsetX * 0.15
-    const targetX = offsetY * 0.075
+    let targetX: number
+    let targetY: number
+
+    if (isMobile) {
+      // On mobile, scroll drives vertical gaze: scrolling down = look down, scrolling up = look up
+      // scrollProgress is 0 at top, 1 at bottom
+      const gazeY = scrollProgress * 2 - 1 // -1 (top) to 1 (bottom)
+      targetX = (gazeY + 0.25) * 0.075
+      targetY = 0.13 * 0.15 // slight default horizontal offset
+    } else {
+      // Desktop: mouse-driven gaze
+      const offsetX = normalizedMouse.x + 0.13
+      const offsetY = normalizedMouse.y + 0.25
+      targetY = offsetX * 0.15
+      targetX = offsetY * 0.075
+    }
 
     // Smooth interpolation
     smoothed.current.x = MathUtils.lerp(smoothed.current.x, targetX, 0.05)
@@ -65,8 +80,8 @@ function FacePortrait({ normalizedMouse }: { normalizedMouse: Vector2 }) {
     const driftX = Math.sin(elapsed * 0.7) * 0.003 + Math.sin(elapsed * 1.3) * 0.002
     const driftY = Math.sin(elapsed * 0.5) * 0.002 + Math.sin(elapsed * 1.1) * 0.0015
 
-    meshRef.current.position.x = baseX + driftX
-    meshRef.current.position.y = breathOffset + driftY
+    meshRef.current.position.x = baseX + mobileOffsetX + driftX
+    meshRef.current.position.y = mobileOffsetY + breathOffset + driftY
   })
 
   return (
@@ -86,6 +101,29 @@ export function EffectScene() {
   const [mousePos, setMousePos] = useState(new Vector2(0, 0))
   const [normalizedMouse, setNormalizedMouse] = useState(new Vector2(0, 0))
   const [resolution, setResolution] = useState(new Vector2(1920, 1080))
+  const [isMobile, setIsMobile] = useState(false)
+  const [scrollProgress, setScrollProgress] = useState(0)
+
+  // Detect mobile mode at 1000px breakpoint
+  useEffect(() => {
+    const checkMobile = () => setIsMobile(window.innerWidth <= 1000)
+    checkMobile()
+    window.addEventListener("resize", checkMobile)
+    return () => window.removeEventListener("resize", checkMobile)
+  }, [])
+
+  // Track scroll progress on mobile
+  useEffect(() => {
+    if (!isMobile) return
+    const handleScroll = () => {
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight
+      if (maxScroll > 0) {
+        setScrollProgress(window.scrollY / maxScroll)
+      }
+    }
+    window.addEventListener("scroll", handleScroll, { passive: true })
+    return () => window.removeEventListener("scroll", handleScroll)
+  }, [isMobile])
 
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
@@ -162,11 +200,18 @@ export function EffectScene() {
   }
 
   return (
-    <div ref={containerRef} style={{ width: "100%", height: "100vh", position: "relative" }}>
+    <div
+      ref={containerRef}
+      style={{
+        width: "100%",
+        height: isMobile ? "200vh" : "100vh",
+        position: "relative",
+      }}
+    >
       <div
         ref={textRef}
         style={{
-          position: "absolute",
+          position: isMobile ? "fixed" : "absolute",
           top: "12vh",
           left: "8vw",
           zIndex: 10,
@@ -176,53 +221,63 @@ export function EffectScene() {
         <div style={brianStyle}>Brian</div>
         <div style={onlineStyle}>online</div>
       </div>
-      <Canvas
-        camera={{ position: [0, 0, 5], fov: 50 }}
-        style={{ background: "#000000" }}
+      <div
+        style={{
+          position: isMobile ? "fixed" : "absolute",
+          top: 0,
+          left: 0,
+          width: "100%",
+          height: "100vh",
+        }}
       >
-        <color attach="background" args={["#3d3225"]} />
+        <Canvas
+          camera={{ position: [0, 0, 5], fov: 50 }}
+          style={{ background: "#000000" }}
+        >
+          <color attach="background" args={["#3d3225"]} />
 
-        <ambientLight intensity={2} />
-        <directionalLight position={[0, 0, 5]} intensity={1} />
+          <ambientLight intensity={2} />
+          <directionalLight position={[0, 0, 5]} intensity={1} />
 
-        <FacePortrait normalizedMouse={normalizedMouse} />
+          <FacePortrait normalizedMouse={normalizedMouse} isMobile={isMobile} scrollProgress={scrollProgress} />
 
-        <EffectComposer>
-          <AsciiEffect
-            style="standard"
-            cellSize={10}
-            invert={false}
-            color={true}
-            resolution={resolution}
-            mousePos={mousePos}
-            postfx={{
-              scanlineIntensity: 0,
-              scanlineCount: 200,
-              targetFPS: 0,
-              jitterIntensity: 0,
-              jitterSpeed: 1,
-              mouseGlowEnabled: true,
-              mouseGlowRadius: 75,
-              mouseGlowIntensity: 0.05,
-              vignetteIntensity: 0.4,
-              vignetteRadius: 0.0,
-              colorPalette: 0,
-              curvature: 0,
-              aberrationStrength: 0,
-              noiseIntensity: 0,
-              noiseScale: 1,
-              noiseSpeed: 1,
-              waveAmplitude: 0,
-              waveFrequency: 10,
-              waveSpeed: 1,
-              glitchIntensity: 0,
-              glitchFrequency: 0,
-              brightnessAdjust: 0,
-              contrastAdjust: 1,
-            }}
-          />
-        </EffectComposer>
-      </Canvas>
+          <EffectComposer>
+            <AsciiEffect
+              style="standard"
+              cellSize={10}
+              invert={false}
+              color={true}
+              resolution={resolution}
+              mousePos={mousePos}
+              postfx={{
+                scanlineIntensity: 0,
+                scanlineCount: 200,
+                targetFPS: 0,
+                jitterIntensity: 0,
+                jitterSpeed: 1,
+                mouseGlowEnabled: true,
+                mouseGlowRadius: 75,
+                mouseGlowIntensity: 0.05,
+                vignetteIntensity: 0.4,
+                vignetteRadius: 0.0,
+                colorPalette: 0,
+                curvature: 0,
+                aberrationStrength: 0,
+                noiseIntensity: 0,
+                noiseScale: 1,
+                noiseSpeed: 1,
+                waveAmplitude: 0,
+                waveFrequency: 10,
+                waveSpeed: 1,
+                glitchIntensity: 0,
+                glitchFrequency: 0,
+                brightnessAdjust: 0,
+                contrastAdjust: 1,
+              }}
+            />
+          </EffectComposer>
+        </Canvas>
+      </div>
     </div>
   )
 }
