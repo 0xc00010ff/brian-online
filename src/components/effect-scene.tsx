@@ -13,10 +13,18 @@ function FacePortrait({ normalizedMouse }: { normalizedMouse: Vector2 }) {
 
   const [faceMap, depthMap] = useTexture(["/face.png", "/face-depth.png"])
 
+  // Scale plane to fill viewport while maintaining image aspect ratio
+  const img = faceMap.image as HTMLImageElement | undefined
+  const aspect = img ? img.width / img.height : 1
+  const planeHeight = viewport.height * 0.85
+  const planeWidth = planeHeight * aspect
+  const baseX = (viewport.width - planeWidth) / 2
+
   // Smoothed rotation targets
   const smoothed = useRef({ x: 0, y: 0 })
+  const breathTime = useRef(0)
 
-  useFrame(() => {
+  useFrame((_, delta) => {
     if (!meshRef.current) return
 
     // Offset so ~100px up and left of center is the neutral "at rest" gaze
@@ -31,16 +39,33 @@ function FacePortrait({ normalizedMouse }: { normalizedMouse: Vector2 }) {
 
     meshRef.current.rotation.x = smoothed.current.x
     meshRef.current.rotation.y = smoothed.current.y
+
+    // Breathing: ~3s in (up, ease-in-out), ~4s out (down, ease-in-out)
+    const inhale = 3.0
+    const exhale = 4.0
+    const cycle = inhale + exhale
+    const breathAmount = 0.06
+
+    breathTime.current = (breathTime.current + delta) % cycle
+    const t = breathTime.current
+
+    let breathOffset: number
+    if (t < inhale) {
+      // Inhale: ease-in-out (slow start, accelerate, then ease into top)
+      const p = t / inhale
+      breathOffset = p * p * (3 - 2 * p) * breathAmount // smoothstep
+    } else {
+      // Exhale: ease-in-out (gentle departure from top, decelerate to rest)
+      const p = (t - inhale) / exhale
+      breathOffset = (1 - p * p * (3 - 2 * p)) * breathAmount // inverse smoothstep
+    }
+
+    meshRef.current.position.x = baseX
+    meshRef.current.position.y = breathOffset
   })
 
-  // Scale plane to fill viewport while maintaining image aspect ratio
-  const img = faceMap.image as HTMLImageElement | undefined
-  const aspect = img ? img.width / img.height : 1
-  const planeHeight = viewport.height * 0.85
-  const planeWidth = planeHeight * aspect
-
   return (
-    <mesh ref={meshRef} position={[(viewport.width - planeWidth) / 2, 0, 0]}>
+    <mesh ref={meshRef}>
       <planeGeometry args={[planeWidth, planeHeight, 128, 128]} />
       <meshStandardMaterial
         map={faceMap}
