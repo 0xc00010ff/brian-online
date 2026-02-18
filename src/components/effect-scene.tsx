@@ -93,17 +93,21 @@ export function EffectScene() {
   }, [])
 
   const textRef = useRef<HTMLHeadingElement>(null)
-  const [textHover, setTextHover] = useState(false)
-  const [textMouse, setTextMouse] = useState({ x: 0, y: 0 })
+  const [textRelMouse, setTextRelMouse] = useState({ x: -9999, y: -9999 })
 
-  const handleTextMouseMove = (e: React.MouseEvent) => {
-    if (textRef.current) {
-      const rect = textRef.current.getBoundingClientRect()
-      setTextMouse({ x: e.clientX - rect.left, y: e.clientY - rect.top })
+  // Track mouse relative to text element using the container mousemove
+  useEffect(() => {
+    const updateTextMouse = (e: MouseEvent) => {
+      if (textRef.current) {
+        const rect = textRef.current.getBoundingClientRect()
+        setTextRelMouse({ x: e.clientX - rect.left, y: e.clientY - rect.top })
+      }
     }
-  }
+    window.addEventListener("mousemove", updateTextMouse)
+    return () => window.removeEventListener("mousemove", updateTextMouse)
+  }, [])
 
-  const textStyle: React.CSSProperties = {
+  const baseStyle: React.CSSProperties = {
     fontFamily: "system-ui, -apple-system, sans-serif",
     fontSize: "clamp(4rem, 10vw, 8rem)",
     fontWeight: 700,
@@ -111,36 +115,36 @@ export function EffectScene() {
     letterSpacing: "-0.02em",
     margin: 0,
     cursor: "default",
-    backgroundImage: textHover
-      ? `radial-gradient(circle 250px at ${textMouse.x}px ${textMouse.y}px, #F5E6D0, #CDB297 35%, #8B7355 70%)`
-      : `linear-gradient(#CDB297 45%, #9A8468 55%)`,
     backgroundClip: "text",
     WebkitBackgroundClip: "text",
     color: "transparent",
     WebkitTextFillColor: "transparent",
   }
 
+  const brianStyle: React.CSSProperties = {
+    ...baseStyle,
+    backgroundImage: `radial-gradient(circle 250px at ${textRelMouse.x}px ${textRelMouse.y}px, #F5E6D0, #CDB297 35%, #8B7355 70%)`,
+  }
+
+  const onlineStyle: React.CSSProperties = {
+    ...baseStyle,
+    backgroundImage: `radial-gradient(circle 250px at ${textRelMouse.x}px ${textRelMouse.y}px, #CDB297, #9A8468 35%, #6B5D4A 70%)`,
+  }
+
   return (
     <div ref={containerRef} style={{ width: "100%", height: "100vh", position: "relative" }}>
       <div
+        ref={textRef}
         style={{
           position: "absolute",
           top: "12vh",
           left: "8vw",
           zIndex: 10,
+          pointerEvents: "none",
         }}
       >
-        <h1
-          ref={textRef}
-          style={textStyle}
-          onMouseEnter={() => setTextHover(true)}
-          onMouseLeave={() => setTextHover(false)}
-          onMouseMove={handleTextMouseMove}
-        >
-          Brian
-          <br />
-          online
-        </h1>
+        <div style={brianStyle}>Brian</div>
+        <div style={onlineStyle}>online</div>
       </div>
       <Canvas
         camera={{ position: [0, 0, 5], fov: 50 }}
@@ -170,7 +174,7 @@ export function EffectScene() {
               mouseGlowEnabled: true,
               mouseGlowRadius: 75,
               mouseGlowIntensity: 0.05,
-              vignetteIntensity: 0.3,
+              vignetteIntensity: 0.4,
               vignetteRadius: 0.0,
               colorPalette: 0,
               curvature: 0,
