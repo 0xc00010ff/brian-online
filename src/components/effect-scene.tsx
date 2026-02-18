@@ -19,12 +19,11 @@ function FacePortrait({ normalizedMouse }: { normalizedMouse: Vector2 }) {
   useFrame(() => {
     if (!meshRef.current) return
 
-    // Offset so top-left corner (-1,-1) is the neutral "at rest" gaze
-    // matching the original photo where the subject looks up-left
-    const offsetX = normalizedMouse.x + 1 // 0 at left, 2 at right
-    const offsetY = normalizedMouse.y + 1 // 0 at top, 2 at bottom
-    const targetY = offsetX * 0.3
-    const targetX = offsetY * 0.15
+    // Offset so ~100px up and left of center is the neutral "at rest" gaze
+    const offsetX = normalizedMouse.x + 0.13
+    const offsetY = normalizedMouse.y + 0.25
+    const targetY = offsetX * 0.15
+    const targetX = offsetY * 0.075
 
     // Smooth interpolation
     smoothed.current.x = MathUtils.lerp(smoothed.current.x, targetX, 0.05)
@@ -41,7 +40,7 @@ function FacePortrait({ normalizedMouse }: { normalizedMouse: Vector2 }) {
   const planeWidth = planeHeight * aspect
 
   return (
-    <mesh ref={meshRef}>
+    <mesh ref={meshRef} position={[(viewport.width - planeWidth) / 2, 0, 0]}>
       <planeGeometry args={[planeWidth, planeHeight, 128, 128]} />
       <meshStandardMaterial
         map={faceMap}
@@ -99,7 +98,7 @@ export function EffectScene() {
         camera={{ position: [0, 0, 5], fov: 50 }}
         style={{ background: "#000000" }}
       >
-        <color attach="background" args={["#000000"]} />
+        <color attach="background" args={["#3d3225"]} />
 
         <ambientLight intensity={2} />
         <directionalLight position={[0, 0, 5]} intensity={1} />
