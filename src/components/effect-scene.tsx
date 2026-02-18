@@ -172,31 +172,36 @@ export function EffectScene() {
     let elapsed = 0
     let animId: number
 
+    const sweepDuration = 10 // seconds for left-to-right sweep
+    const pauseDuration = 3 // seconds to wait before restarting
+    const cycleDuration = sweepDuration + pauseDuration
+
     const animate = (now: number) => {
       const delta = (now - lastTime) / 1000
       lastTime = now
       elapsed += delta
 
-      const period = 10 // seconds for full orbit
-      const t = (elapsed % period) / period
-      const angle = Math.PI * 2 * t
+      const cycleTime = elapsed % cycleDuration
+
+      // Linear progress, clamped to 1 during pause (holds far offscreen)
+      const t = Math.min(cycleTime / sweepDuration, 1)
+      // Half-arc: angle goes from 0 to π (left to right via top)
+      const angle = Math.PI * t
 
       const vw = window.innerWidth
       const vh = window.innerHeight
 
-      // Elliptical orbital arc
-      // Upper arc (left→right) passes near hero text at ~12vh from top
-      const orbX = vw * (0.5 - 0.55 * Math.cos(angle))
-      const orbYFromTop = vh * (0.22 - 0.10 * Math.sin(angle))
+      // Very wide range — light starts/ends ~1x viewport width offscreen
+      // so the glow naturally fades in/out without any visible pop
+      const orbX = vw * (0.4 - 1.4 * Math.cos(angle))
+      const orbYFromTop = vh * (0.40 - 0.22 * Math.sin(angle - 0.5))
 
-      // Convert to canvas container coordinates for shader glow
       if (containerRef.current) {
         const rect = containerRef.current.getBoundingClientRect()
         const containerYFromTop = orbYFromTop - rect.top
         setMousePos(new Vector2(orbX, rect.height - containerYFromTop))
       }
 
-      // Convert to text-relative coordinates for text gradient
       if (textRef.current) {
         const textRect = textRef.current.getBoundingClientRect()
         setTextRelMouse({ x: orbX - textRect.left, y: orbYFromTop - textRect.top })
