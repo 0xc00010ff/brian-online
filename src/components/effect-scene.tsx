@@ -203,7 +203,7 @@ export function EffectScene() {
       ref={containerRef}
       style={{
         width: "100%",
-        height: isMobile ? "200vh" : "100vh",
+        height: isMobile ? "150vh" : "100vh",
         position: "relative",
       }}
     >
