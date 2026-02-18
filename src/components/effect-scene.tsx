@@ -16,7 +16,7 @@ function FacePortrait({ normalizedMouse, isMobile, scrollProgress }: { normalize
   // Scale plane to fill viewport while maintaining image aspect ratio
   const img = faceMap.image as HTMLImageElement | undefined
   const aspect = img ? img.width / img.height : 1
-  const planeHeight = viewport.height * 0.85
+  const planeHeight = viewport.height * (isMobile ? 0.55 : 0.85)
   const planeWidth = planeHeight * aspect
   const baseX = (viewport.width - planeWidth) / 2
 
@@ -35,10 +35,9 @@ function FacePortrait({ normalizedMouse, isMobile, scrollProgress }: { normalize
     let targetY: number
 
     if (isMobile) {
-      // On mobile, scroll drives vertical gaze: scrolling down = look down, scrolling up = look up
-      // scrollProgress is 0 at top, 1 at bottom
-      targetX = scrollProgress * 0.3 // strong downward tilt as you scroll (up to ~17 degrees)
-      targetY = 0.02 // slight default horizontal offset
+      // On mobile, scroll drives vertical gaze: scrolling down = look down
+      targetX = scrollProgress * 0.3
+      targetY = 0.02
     } else {
       // Desktop: mouse-driven gaze
       const offsetX = normalizedMouse.x + 0.13
@@ -65,13 +64,11 @@ function FacePortrait({ normalizedMouse, isMobile, scrollProgress }: { normalize
 
     let breathOffset: number
     if (t < inhale) {
-      // Inhale: ease-in-out (slow start, accelerate, then ease into top)
       const p = t / inhale
-      breathOffset = p * p * (3 - 2 * p) * breathAmount // smoothstep
+      breathOffset = p * p * (3 - 2 * p) * breathAmount
     } else {
-      // Exhale: ease-in-out (gentle departure from top, decelerate to rest)
       const p = (t - inhale) / exhale
-      breathOffset = (1 - p * p * (3 - 2 * p)) * breathAmount // inverse smoothstep
+      breathOffset = (1 - p * p * (3 - 2 * p)) * breathAmount
     }
 
     // Subtle organic micro-drift using layered sine waves
@@ -79,11 +76,8 @@ function FacePortrait({ normalizedMouse, isMobile, scrollProgress }: { normalize
     const driftX = Math.sin(elapsed * 0.7) * 0.003 + Math.sin(elapsed * 1.3) * 0.002
     const driftY = Math.sin(elapsed * 0.5) * 0.002 + Math.sin(elapsed * 1.1) * 0.0015
 
-    // On mobile, scroll also translates the face upward
-    const scrollTranslateY = isMobile ? -scrollProgress * viewport.height * 0.15 : 0
-
     meshRef.current.position.x = baseX + mobileOffsetX + driftX
-    meshRef.current.position.y = mobileOffsetY + scrollTranslateY + breathOffset + driftY
+    meshRef.current.position.y = mobileOffsetY + breathOffset + driftY
   })
 
   return (
@@ -213,7 +207,7 @@ export function EffectScene() {
       <div
         ref={textRef}
         style={{
-          position: isMobile ? "fixed" : "absolute",
+          position: "absolute",
           top: "12vh",
           left: "8vw",
           zIndex: 10,
@@ -223,67 +217,60 @@ export function EffectScene() {
         <div style={brianStyle}>Brian</div>
         <div style={onlineStyle}>online</div>
       </div>
-      <div
+      <Canvas
+        camera={{ position: [0, 0, 5], fov: 50 }}
         style={{
-          position: isMobile ? "fixed" : "absolute",
+          background: "#000000",
+          position: "absolute",
           top: 0,
           left: 0,
           width: "100%",
-          height: "100vh",
-          ...(isMobile ? { pointerEvents: "none" as const } : {}),
+          height: "100%",
         }}
       >
-        <Canvas
-          camera={{ position: [0, 0, 5], fov: 50 }}
-          style={{
-            background: "#000000",
-            ...(isMobile ? { touchAction: "pan-y", pointerEvents: "none" } : {}),
-          }}
-        >
-          <color attach="background" args={["#3d3225"]} />
+        <color attach="background" args={["#3d3225"]} />
 
-          <ambientLight intensity={2} />
-          <directionalLight position={[0, 0, 5]} intensity={1} />
+        <ambientLight intensity={2} />
+        <directionalLight position={[0, 0, 5]} intensity={1} />
 
-          <FacePortrait normalizedMouse={normalizedMouse} isMobile={isMobile} scrollProgress={scrollProgress} />
+        <FacePortrait normalizedMouse={normalizedMouse} isMobile={isMobile} scrollProgress={scrollProgress} />
 
-          <EffectComposer>
-            <AsciiEffect
-              style="standard"
-              cellSize={10}
-              invert={false}
-              color={true}
-              resolution={resolution}
-              mousePos={mousePos}
-              postfx={{
-                scanlineIntensity: 0,
-                scanlineCount: 200,
-                targetFPS: 0,
-                jitterIntensity: 0,
-                jitterSpeed: 1,
-                mouseGlowEnabled: true,
-                mouseGlowRadius: 75,
-                mouseGlowIntensity: 0.05,
-                vignetteIntensity: 0.4,
-                vignetteRadius: 0.0,
-                colorPalette: 0,
-                curvature: 0,
-                aberrationStrength: 0,
-                noiseIntensity: 0,
-                noiseScale: 1,
-                noiseSpeed: 1,
-                waveAmplitude: 0,
-                waveFrequency: 10,
-                waveSpeed: 1,
-                glitchIntensity: 0,
-                glitchFrequency: 0,
-                brightnessAdjust: 0,
-                contrastAdjust: 1,
-              }}
-            />
-          </EffectComposer>
-        </Canvas>
-      </div>
+        <EffectComposer>
+          <AsciiEffect
+            style="standard"
+            cellSize={10}
+            invert={false}
+            color={true}
+            resolution={resolution}
+            mousePos={mousePos}
+            postfx={{
+              scanlineIntensity: 0,
+              scanlineCount: 200,
+              targetFPS: 0,
+              jitterIntensity: 0,
+              jitterSpeed: 1,
+              mouseGlowEnabled: true,
+              mouseGlowRadius: 75,
+              mouseGlowIntensity: 0.05,
+              vignetteIntensity: 0.4,
+              vignetteRadius: 0.0,
+              colorPalette: 0,
+              curvature: 0,
+              aberrationStrength: 0,
+              noiseIntensity: 0,
+              noiseScale: 1,
+              noiseSpeed: 1,
+              waveAmplitude: 0,
+              waveFrequency: 10,
+              waveSpeed: 1,
+              glitchIntensity: 0,
+              glitchFrequency: 0,
+              brightnessAdjust: 0,
+              contrastAdjust: 1,
+            }}
+          />
+        </EffectComposer>
+      </Canvas>
     </div>
   )
 }
