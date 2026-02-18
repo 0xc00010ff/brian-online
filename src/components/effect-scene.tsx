@@ -228,11 +228,15 @@ export function EffectScene() {
           left: 0,
           width: "100%",
           height: "100vh",
+          ...(isMobile ? { pointerEvents: "none" as const } : {}),
         }}
       >
         <Canvas
           camera={{ position: [0, 0, 5], fov: 50 }}
-          style={{ background: "#000000" }}
+          style={{
+            background: "#000000",
+            ...(isMobile ? { touchAction: "pan-y", pointerEvents: "none" } : {}),
+          }}
         >
           <color attach="background" args={["#3d3225"]} />
 
