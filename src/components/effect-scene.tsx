@@ -9,8 +9,9 @@ import { AsciiEffect } from "./ascii-effect"
 
 function FacePortrait({ normalizedMouse }: { normalizedMouse: Vector2 }) {
   const meshRef = useRef<Mesh>(null)
-  const texture = useTexture("/face.png")
   const { viewport } = useThree()
+
+  const [faceMap, depthMap] = useTexture(["/face.png", "/face-depth.png"])
 
   // Smoothed rotation targets
   const smoothed = useRef({ x: 0, y: 0 })
@@ -18,9 +19,12 @@ function FacePortrait({ normalizedMouse }: { normalizedMouse: Vector2 }) {
   useFrame(() => {
     if (!meshRef.current) return
 
-    // Target rotation based on mouse (-1 to 1 range)
-    const targetY = normalizedMouse.x * 0.3
-    const targetX = -normalizedMouse.y * 0.15
+    // Offset so top-left corner (-1,-1) is the neutral "at rest" gaze
+    // matching the original photo where the subject looks up-left
+    const offsetX = normalizedMouse.x + 1 // 0 at left, 2 at right
+    const offsetY = normalizedMouse.y + 1 // 0 at top, 2 at bottom
+    const targetY = offsetX * 0.3
+    const targetX = offsetY * 0.15
 
     // Smooth interpolation
     smoothed.current.x = MathUtils.lerp(smoothed.current.x, targetX, 0.05)
@@ -31,15 +35,19 @@ function FacePortrait({ normalizedMouse }: { normalizedMouse: Vector2 }) {
   })
 
   // Scale plane to fill viewport while maintaining image aspect ratio
-  const img = texture.image as HTMLImageElement | undefined
+  const img = faceMap.image as HTMLImageElement | undefined
   const aspect = img ? img.width / img.height : 1
   const planeHeight = viewport.height * 0.85
   const planeWidth = planeHeight * aspect
 
   return (
     <mesh ref={meshRef}>
-      <planeGeometry args={[planeWidth, planeHeight]} />
-      <meshBasicMaterial map={texture} />
+      <planeGeometry args={[planeWidth, planeHeight, 128, 128]} />
+      <meshStandardMaterial
+        map={faceMap}
+        displacementMap={depthMap}
+        displacementScale={0.8}
+      />
     </mesh>
   )
 }
@@ -92,6 +100,9 @@ export function EffectScene() {
         style={{ background: "#000000" }}
       >
         <color attach="background" args={["#000000"]} />
+
+        <ambientLight intensity={2} />
+        <directionalLight position={[0, 0, 5]} intensity={1} />
 
         <FacePortrait normalizedMouse={normalizedMouse} />
 
