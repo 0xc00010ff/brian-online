@@ -228,7 +228,7 @@ export function EffectScene() {
           top: 0,
           left: 0,
           width: "100%",
-          height: isMobile ? "100vh" : "100%",
+          height: isMobile ? "150vh" : "100%",
         }}
       >
         <color attach="background" args={["#3d3225"]} />
