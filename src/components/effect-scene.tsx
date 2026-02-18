@@ -93,7 +93,32 @@ export function EffectScene() {
   }, [])
 
   return (
-    <div ref={containerRef} style={{ width: "100%", height: "100vh" }}>
+    <div ref={containerRef} style={{ width: "100%", height: "100vh", position: "relative" }}>
+      <div
+        style={{
+          position: "absolute",
+          top: "12vh",
+          left: "8vw",
+          zIndex: 10,
+          pointerEvents: "none",
+        }}
+      >
+        <h1
+          style={{
+            fontFamily: "system-ui, -apple-system, sans-serif",
+            fontSize: "clamp(4rem, 10vw, 8rem)",
+            fontWeight: 700,
+            lineHeight: 0.95,
+            color: "#CDB297",
+            letterSpacing: "-0.02em",
+            margin: 0,
+          }}
+        >
+          <span style={{ opacity: 1.0 }}>Brian</span>
+          <br />
+          <span style={{ opacity: 0.75 }}>online</span>
+        </h1>
+      </div>
       <Canvas
         camera={{ position: [0, 0, 5], fov: 50 }}
         style={{ background: "#000000" }}
