@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Shader Site",
-  description: "ASCII dither liquid metal art",
+  title: "Brian Online",
+  description: "Brian Online",
 };
 
 export default function RootLayout({
