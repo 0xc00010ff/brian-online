@@ -23,7 +23,7 @@ function FacePortrait({ normalizedMouse, isMobile, scrollProgress }: { normalize
   // Mobile offset: place face in bottom-right of first screen
   // Canvas is 200vh so Three.js center (0,0) = 100vh down; first screen top = +viewport.height/4
   const mobileOffsetX = isMobile ? viewport.width * 0.25 : 0
-  const mobileOffsetY = isMobile ? viewport.height * 0.15 : 0
+  const mobileOffsetY = isMobile ? viewport.height * 0.08 : 0
 
   // Smoothed rotation targets
   const smoothed = useRef({ x: 0, y: 0 })
