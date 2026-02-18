@@ -16,14 +16,13 @@ function FacePortrait({ normalizedMouse, isMobile, scrollProgress }: { normalize
   // Scale plane to fill viewport while maintaining image aspect ratio
   const img = faceMap.image as HTMLImageElement | undefined
   const aspect = img ? img.width / img.height : 1
-  const planeHeight = viewport.height * (isMobile ? 0.38 : 0.85)
+  const planeHeight = viewport.height * (isMobile ? 0.55 : 0.85)
   const planeWidth = planeHeight * aspect
   const baseX = (viewport.width - planeWidth) / 2
 
-  // Mobile offset: place face in bottom-right of first screen
-  // Canvas is 200vh so Three.js center (0,0) = 100vh down; first screen top = +viewport.height/4
-  const mobileOffsetX = isMobile ? viewport.width * 0.25 : 0
-  const mobileOffsetY = isMobile ? viewport.height * 0.15 : 0
+  // Mobile offset: place face in bottom-right area
+  const mobileOffsetX = isMobile ? viewport.width * 0.12 : 0
+  const mobileOffsetY = isMobile ? -viewport.height * 0.15 : 0
 
   // Smoothed rotation targets
   const smoothed = useRef({ x: 0, y: 0 })
@@ -226,7 +225,7 @@ export function EffectScene() {
           top: 0,
           left: 0,
           width: "100%",
-          height: "100%",
+          height: isMobile ? "100vh" : "100%",
         }}
       >
         <color attach="background" args={["#3d3225"]} />
