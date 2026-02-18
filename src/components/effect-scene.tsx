@@ -37,9 +37,8 @@ function FacePortrait({ normalizedMouse, isMobile, scrollProgress }: { normalize
     if (isMobile) {
       // On mobile, scroll drives vertical gaze: scrolling down = look down, scrolling up = look up
       // scrollProgress is 0 at top, 1 at bottom
-      const gazeY = scrollProgress * 2 - 1 // -1 (top) to 1 (bottom)
-      targetX = (gazeY + 0.25) * 0.075
-      targetY = 0.13 * 0.15 // slight default horizontal offset
+      targetX = scrollProgress * 0.3 // strong downward tilt as you scroll (up to ~17 degrees)
+      targetY = 0.02 // slight default horizontal offset
     } else {
       // Desktop: mouse-driven gaze
       const offsetX = normalizedMouse.x + 0.13
@@ -80,8 +79,11 @@ function FacePortrait({ normalizedMouse, isMobile, scrollProgress }: { normalize
     const driftX = Math.sin(elapsed * 0.7) * 0.003 + Math.sin(elapsed * 1.3) * 0.002
     const driftY = Math.sin(elapsed * 0.5) * 0.002 + Math.sin(elapsed * 1.1) * 0.0015
 
+    // On mobile, scroll also translates the face upward
+    const scrollTranslateY = isMobile ? -scrollProgress * viewport.height * 0.15 : 0
+
     meshRef.current.position.x = baseX + mobileOffsetX + driftX
-    meshRef.current.position.y = mobileOffsetY + breathOffset + driftY
+    meshRef.current.position.y = mobileOffsetY + scrollTranslateY + breathOffset + driftY
   })
 
   return (
