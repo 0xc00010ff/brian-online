@@ -7,13 +7,13 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Brian Online",
     description: "New! Your very own Brian on the internet.",
-    images: [{ url: "/face.png" }],
+    images: [{ url: "/share.png", width: 1716, height: 1150 }],
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "Brian Online",
     description: "New! Your very own Brian on the internet.",
-    images: ["/face.png"],
+    images: ["/share.png"],
   },
 };
 
