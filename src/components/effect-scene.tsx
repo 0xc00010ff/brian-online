@@ -288,7 +288,7 @@ export function EffectScene() {
           height: isMobile ? "150vh" : "100%",
         }}
       >
-        <color attach="background" args={["#3d3225"]} />
+        <color attach="background" args={["#4a3d2e"]} />
 
         <ambientLight intensity={2} />
         <directionalLight position={[0, 0, 5]} intensity={1} />
