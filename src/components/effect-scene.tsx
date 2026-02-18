@@ -190,7 +190,7 @@ export function EffectScene() {
         <EffectComposer>
           <AsciiEffect
             style="standard"
-            cellSize={13}
+            cellSize={10}
             invert={false}
             color={true}
             resolution={resolution}
