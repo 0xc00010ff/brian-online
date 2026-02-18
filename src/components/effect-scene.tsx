@@ -60,8 +60,13 @@ function FacePortrait({ normalizedMouse }: { normalizedMouse: Vector2 }) {
       breathOffset = (1 - p * p * (3 - 2 * p)) * breathAmount // inverse smoothstep
     }
 
-    meshRef.current.position.x = baseX
-    meshRef.current.position.y = breathOffset
+    // Subtle organic micro-drift using layered sine waves
+    const elapsed = breathTime.current + performance.now() / 1000
+    const driftX = Math.sin(elapsed * 0.7) * 0.003 + Math.sin(elapsed * 1.3) * 0.002
+    const driftY = Math.sin(elapsed * 0.5) * 0.002 + Math.sin(elapsed * 1.1) * 0.0015
+
+    meshRef.current.position.x = baseX + driftX
+    meshRef.current.position.y = breathOffset + driftY
   })
 
   return (
