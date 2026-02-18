@@ -22,7 +22,7 @@ function FacePortrait({ normalizedMouse, isMobile, scrollProgress }: { normalize
 
   // Mobile offset: place face in bottom-right area
   const mobileOffsetX = isMobile ? viewport.width * 0.12 : 0
-  const mobileOffsetY = isMobile ? -viewport.height * 0.15 : 0
+  const mobileOffsetY = isMobile ? viewport.height * 0.05 : 0
 
   // Smoothed rotation targets
   const smoothed = useRef({ x: 0, y: 0 })
