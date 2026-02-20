@@ -105,7 +105,7 @@ export function Terminal({ isMobile }: { isMobile: boolean }) {
     <div
       style={{
         position: "absolute",
-        top: isMobile ? "105vh" : "calc(12vh + clamp(8rem, 20vw, 16rem) + 2rem)",
+        top: isMobile ? "125vh" : "calc(12vh + clamp(8rem, 20vw, 16rem) + 2rem)",
         left: isMobile ? "50%" : "8vw",
         transform: isMobile ? "translateX(-50%)" : undefined,
         zIndex: 10,

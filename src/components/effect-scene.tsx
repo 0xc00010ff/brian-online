@@ -17,13 +17,13 @@ function FacePortrait({ normalizedMouse, isMobile, scrollProgress }: { normalize
   // Scale plane to fill viewport while maintaining image aspect ratio
   const img = faceMap.image as HTMLImageElement | undefined
   const aspect = img ? img.width / img.height : 1
-  const planeHeight = viewport.height * (isMobile ? 0.55 : 0.85)
+  const planeHeight = viewport.height * (isMobile ? 0.65 : 0.85)
   const planeWidth = planeHeight * aspect
   const baseX = (viewport.width - planeWidth) / 2
 
-  // Mobile offset: place face in bottom-right area
+  // Mobile offset: place face in bottom-right area, low on screen
   const mobileOffsetX = isMobile ? viewport.width * 0.12 : 0
-  const mobileOffsetY = isMobile ? viewport.height * 0.05 : 0
+  const mobileOffsetY = isMobile ? -viewport.height * 0.12 : 0
 
   // Smoothed rotation targets
   const smoothed = useRef({ x: 0, y: 0 })
@@ -77,11 +77,8 @@ function FacePortrait({ normalizedMouse, isMobile, scrollProgress }: { normalize
     const driftX = Math.sin(elapsed * 0.7) * 0.003 + Math.sin(elapsed * 1.3) * 0.002
     const driftY = Math.sin(elapsed * 0.5) * 0.002 + Math.sin(elapsed * 1.1) * 0.0015
 
-    // On mobile, scroll moves face downward within canvas
-    const scrollShiftY = isMobile ? -scrollProgress * viewport.height * 0.3 : 0
-
     meshRef.current.position.x = baseX + mobileOffsetX + driftX
-    meshRef.current.position.y = mobileOffsetY + scrollShiftY + breathOffset + driftY
+    meshRef.current.position.y = mobileOffsetY + breathOffset + driftY
   })
 
   return (
@@ -103,6 +100,7 @@ export function EffectScene() {
   const [resolution, setResolution] = useState(new Vector2(1920, 1080))
   const [isMobile, setIsMobile] = useState(false)
   const [scrollProgress, setScrollProgress] = useState(0)
+  const [scrollY, setScrollY] = useState(0)
 
   // Detect mobile mode at 1000px breakpoint
   useEffect(() => {
@@ -120,6 +118,7 @@ export function EffectScene() {
       if (maxScroll > 0) {
         setScrollProgress(window.scrollY / maxScroll)
       }
+      setScrollY(window.scrollY)
     }
     window.addEventListener("scroll", handleScroll, { passive: true })
     return () => window.removeEventListener("scroll", handleScroll)
@@ -261,8 +260,13 @@ export function EffectScene() {
       ref={containerRef}
       style={{
         width: "100%",
-        height: isMobile ? "150vh" : "100vh",
+        height: isMobile ? "170vh" : "100vh",
         position: "relative",
+        background: isMobile
+          ? "radial-gradient(circle 1.2px at 3px 3px, rgba(74, 61, 46, 0.3) 0px, transparent 1.2px)"
+          : undefined,
+        backgroundSize: isMobile ? "10px 10px" : undefined,
+        backgroundColor: isMobile ? "#000000" : undefined,
       }}
     >
       <div
@@ -287,7 +291,13 @@ export function EffectScene() {
           top: 0,
           left: 0,
           width: "100%",
-          height: isMobile ? "150vh" : "100%",
+          height: isMobile ? "100vh" : "100%",
+          ...(isMobile ? {
+            position: "fixed" as const,
+            top: 0,
+            transform: `translateY(${-scrollY * 0.7}px)`,
+            willChange: "transform",
+          } : {}),
         }}
       >
         <color attach="background" args={["#4a3d2e"]} />
