@@ -6,6 +6,7 @@ import { EffectComposer } from "@react-three/postprocessing"
 import { useTexture } from "@react-three/drei"
 import { Vector2, Mesh, MathUtils } from "three"
 import { AsciiEffect } from "./ascii-effect"
+import { Terminal } from "./terminal"
 
 function FacePortrait({ normalizedMouse, isMobile, scrollProgress }: { normalizedMouse: Vector2; isMobile: boolean; scrollProgress: number }) {
   const meshRef = useRef<Mesh>(null)
@@ -277,6 +278,7 @@ export function EffectScene() {
         <div style={brianStyle}>Brian</div>
         <div style={onlineStyle}>online</div>
       </div>
+      <Terminal isMobile={isMobile} />
       <Canvas
         camera={{ position: [0, 0, 5], fov: 50 }}
         style={{
