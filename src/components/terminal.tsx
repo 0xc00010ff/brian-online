@@ -206,7 +206,7 @@ export function Terminal({ isMobile }: { isMobile: boolean }) {
                   outline: "none",
                   color: "#CDB297",
                   fontFamily: "inherit",
-                  fontSize: "inherit",
+                  fontSize: isMobile ? "16px" : "inherit",
                   width: "2ch",
                   caretColor: "#CDB297",
                   padding: 0,
