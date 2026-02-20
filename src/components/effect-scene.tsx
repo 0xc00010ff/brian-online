@@ -263,7 +263,7 @@ export function EffectScene() {
         height: isMobile ? "170vh" : "100vh",
         position: "relative",
         background: isMobile
-          ? "radial-gradient(circle 1.2px at 3px 3px, rgba(74, 61, 46, 0.3) 0px, transparent 1.2px)"
+          ? "radial-gradient(circle 1.2px at 3px 3px, rgba(58, 53, 48, 0.4) 0px, transparent 1.2px)"
           : undefined,
         backgroundSize: isMobile ? "10px 10px" : undefined,
         backgroundColor: isMobile ? "#000000" : undefined,
@@ -300,7 +300,7 @@ export function EffectScene() {
           } : {}),
         }}
       >
-        <color attach="background" args={["#4a3d2e"]} />
+        <color attach="background" args={["#3a3530"]} />
 
         <ambientLight intensity={2} />
         <directionalLight position={[0, 0, 5]} intensity={1} />

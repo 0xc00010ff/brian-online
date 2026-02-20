@@ -66,7 +66,7 @@ export function Terminal({ isMobile }: { isMobile: boolean }) {
 
   // Focus input when menu appears
   useEffect(() => {
-    if (showMenu && inputRef.current) {
+    if (showMenu && inputRef.current && !isMobile) {
       inputRef.current.focus()
     }
   }, [showMenu])
@@ -114,7 +114,7 @@ export function Terminal({ isMobile }: { isMobile: boolean }) {
     >
       <div
         style={{
-          background: "rgba(0, 0, 0, 0.85)",
+          background: "rgba(0, 0, 0, 0.7)",
           border: "1px solid #8B7355",
           borderRadius: "6px",
           padding: "12px 14px",
