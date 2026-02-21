@@ -13,9 +13,9 @@ const BOOT_LINES = [
 ]
 
 const OPTIONS = [
-  { key: "1", label: "View projects", response: "Launching project gallery ... stand by." },
-  { key: "2", label: "Read blog", response: "Opening /var/log/thoughts ... stand by." },
-  { key: "3", label: "Contact Brian", response: "Establishing secure channel ... brian@hey.com" },
+  { key: "1", label: "View projects", response: "Launching project gallery ... stand by.", url: "https://github.com/0xc00010ff" },
+  { key: "2", label: "View X posts", response: "Opening /var/log/thoughts ... stand by.", url: "https://x.com/0xc00010ff" },
+  { key: "3", label: "Contact Brian", response: "Establishing secure channel ... brian@therealbriancox.com", url: "mailto:brian@therealbriancox.com" },
   { key: "4", label: "Just vibes", response: "Understood. Vibes initialized. Carry on." },
 ]
 
@@ -82,6 +82,11 @@ export function Terminal({ isMobile }: { isMobile: boolean }) {
       setResponded(true)
       setTimeout(() => {
         setLines(prev => [...prev, option.response])
+        if (option.url) {
+          setTimeout(() => {
+            window.open(option.url, "_blank", "noopener,noreferrer")
+          }, 600)
+        }
       }, 300)
     } else {
       setLines(prev => [...prev, `Unknown command: "${trimmed}". Try 1-4.`])
