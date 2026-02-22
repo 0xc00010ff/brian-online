@@ -25,8 +25,15 @@ export function Terminal({ isMobile }: { isMobile: boolean }) {
   const [showMenu, setShowMenu] = useState(false)
   const [inputValue, setInputValue] = useState("")
   const [responded, setResponded] = useState(false)
+  const [visible, setVisible] = useState(false)
   const termRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+
+  // Fade in after 5 seconds
+  useEffect(() => {
+    const timer = setTimeout(() => setVisible(true), 5000)
+    return () => clearTimeout(timer)
+  }, [])
 
   // Auto-scroll to bottom
   const scrollToBottom = useCallback(() => {
@@ -112,9 +119,13 @@ export function Terminal({ isMobile }: { isMobile: boolean }) {
         position: "absolute",
         top: isMobile ? "125vh" : "calc(12vh + clamp(8rem, 20vw, 16rem) + 2rem)",
         left: isMobile ? "50%" : "8vw",
-        transform: isMobile ? "translateX(-50%)" : undefined,
+        transform: isMobile
+          ? `translateX(-50%) translateY(${visible ? "0" : "20px"})`
+          : `translateY(${visible ? "0" : "20px"})`,
         zIndex: 10,
         width: "min(420px, 84vw)",
+        opacity: visible ? 1 : 0,
+        transition: "opacity 1s ease-out, transform 1s ease-out",
       }}
     >
       <div
