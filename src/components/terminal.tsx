@@ -39,6 +39,8 @@ const BOOT: { text: string; kind: LineKind; delay: number }[] = [
   { text: "", kind: "blank", delay: 80 },
 ]
 
+const WELCOME = "Welcome. Pick a number, or type `help`."
+
 const MENU: { key: string; cmd: string; label: string }[] = [
   { key: "1", cmd: "projects", label: "view projects" },
   { key: "2", cmd: "books", label: "book recommendations" },
@@ -289,7 +291,7 @@ export function Terminal({ isMobile }: { isMobile: boolean }) {
       setReady(false)
       await printFast(BOOT, dead)
       if (dead()) return
-      await printTyped([{ text: "Welcome. Pick a number, or type `help`.", kind: "response" }], dead)
+      await printTyped([{ text: WELCOME, kind: "response" }], dead)
       if (dead()) return
       await printFast(menuLines().map(l => ({ ...l, delay: 45 })), dead)
       if (dead()) return
@@ -309,6 +311,12 @@ export function Terminal({ isMobile }: { isMobile: boolean }) {
   }, [ready, busy, isMobile])
 
   // ── command engine ───────────────────────────────────────────────────────
+  // Wipe the scrollback back to a fresh menu — the "home" state.
+  // Reached by `clear` or by pressing enter on an empty prompt.
+  const resetToMenu = useCallback(() => {
+    setLines([{ text: WELCOME, kind: "response" }, ...menuLines()])
+  }, [])
+
   const respond = useCallback(
     async (out: Line[], after?: () => void, afterDelay = 400) => {
       busyRef.current = true
@@ -360,8 +368,14 @@ export function Terminal({ isMobile }: { isMobile: boolean }) {
       const cmd = raw.trim()
       setInput("")
       histIdx.current = -1
+
+      // Plain enter takes you home rather than echoing an empty prompt
+      if (!cmd) {
+        resetToMenu()
+        return
+      }
+
       setLines(prev => [...prev, { text: `> ${cmd}`, kind: "input" }])
-      if (!cmd) return
       history.current.push(cmd)
 
       const lower = cmd.toLowerCase()
@@ -413,6 +427,7 @@ export function Terminal({ isMobile }: { isMobile: boolean }) {
             { text: "  ls · cat · pwd · whoami · date · uptime", kind: "accent" },
             { text: "  neofetch · history · clear · help", kind: "accent" },
             { text: "  numbers 1–4 work too. tab completes.", kind: "dim" },
+            { text: "  'clear' or an empty enter returns here.", kind: "dim" },
           ])
           break
 
@@ -496,7 +511,7 @@ export function Terminal({ isMobile }: { isMobile: boolean }) {
 
         case "clear":
         case "cls":
-          setLines([])
+          resetToMenu()
           break
 
         case "sudo":
@@ -531,7 +546,7 @@ export function Terminal({ isMobile }: { isMobile: boolean }) {
           respond([{ text: `command not found: ${head} — try 'help'`, kind: "error" }])
       }
     },
-    [ready, respond, runSurf, router]
+    [ready, respond, resetToMenu, runSurf, router]
   )
 
   // ── input handling ───────────────────────────────────────────────────────
