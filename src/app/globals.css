@@ -6,11 +6,46 @@
   box-sizing: border-box;
 }
 
+html {
+  color-scheme: dark;
+}
+
 html, body {
   width: 100%;
   height: 100%;
   overflow: hidden;
   background: #000000;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: rgba(205, 178, 151, 0.3);
+  color: #f5e6d0;
+}
+
+/* Thin amber scrollbars for internal scrollers */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(139, 115, 85, 0.35) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: rgba(139, 115, 85, 0.35);
+  border-radius: 4px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
 }
 
 @media (max-width: 1000px) {
@@ -32,4 +67,3 @@ html, body {
     pointer-events: none !important;
   }
 }
-

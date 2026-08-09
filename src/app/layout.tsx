@@ -1,8 +1,20 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 
+const mono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-mono",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
-  title: "Brian Online",
+  metadataBase: new URL("https://brian-online.vercel.app"),
+  title: {
+    default: "Brian Online",
+    template: "%s — Brian Online",
+  },
   description: "New! Your very own Brian on the internet.",
   openGraph: {
     title: "Brian Online",
@@ -17,6 +29,10 @@ export const metadata: Metadata = {
   },
 };
 
+export const viewport: Viewport = {
+  themeColor: "#000000",
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -24,7 +40,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body className={mono.variable}>{children}</body>
     </html>
   );
 }

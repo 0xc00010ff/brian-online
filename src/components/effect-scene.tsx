@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useRef, useMemo } from "react"
+import { useState, useEffect, useRef, type MutableRefObject } from "react"
 import { Canvas, useFrame, useThree } from "@react-three/fiber"
 import { EffectComposer } from "@react-three/postprocessing"
 import { useTexture } from "@react-three/drei"
@@ -8,7 +8,15 @@ import { Vector2, Mesh, MathUtils } from "three"
 import { AsciiEffect } from "./ascii-effect"
 import { Terminal } from "./terminal"
 
-function FacePortrait({ normalizedMouse, isMobile, scrollProgress }: { normalizedMouse: Vector2; isMobile: boolean; scrollProgress: number }) {
+function FacePortrait({
+  normalizedMouse,
+  isMobile,
+  scrollProgressRef,
+}: {
+  normalizedMouse: Vector2
+  isMobile: boolean
+  scrollProgressRef: MutableRefObject<number>
+}) {
   const meshRef = useRef<Mesh>(null)
   const { viewport } = useThree()
 
@@ -37,7 +45,7 @@ function FacePortrait({ normalizedMouse, isMobile, scrollProgress }: { normalize
 
     if (isMobile) {
       // On mobile, scroll drives vertical gaze: scrolling down = look down
-      targetX = 0.08 + scrollProgress * 0.3
+      targetX = 0.08 + scrollProgressRef.current * 0.3
       targetY = 0.02
     } else {
       // Desktop: mouse-driven gaze
@@ -95,12 +103,18 @@ function FacePortrait({ normalizedMouse, isMobile, scrollProgress }: { normalize
 
 export function EffectScene() {
   const containerRef = useRef<HTMLDivElement>(null)
-  const [mousePos, setMousePos] = useState(new Vector2(0, 0))
-  const [normalizedMouse, setNormalizedMouse] = useState(new Vector2(0, 0))
-  const [resolution, setResolution] = useState(new Vector2(1920, 1080))
+  const canvasWrapRef = useRef<HTMLDivElement>(null)
+  const textRef = useRef<HTMLDivElement>(null)
   const [isMobile, setIsMobile] = useState(false)
-  const [scrollProgress, setScrollProgress] = useState(0)
-  const [scrollY, setScrollY] = useState(0)
+
+  // Stable, mutated-in-place vectors — no React re-renders on mouse/scroll.
+  // The shader uniform holds these exact instances, so mutations flow through
+  // on the next rendered frame. Lazy useState keeps one instance per mount
+  // without reading a ref during render.
+  const [glowPos] = useState(() => new Vector2(-9999, -9999))
+  const [normalizedMouse] = useState(() => new Vector2(0, 0))
+  const [resolution] = useState(() => new Vector2(1920, 1080))
+  const scrollProgressRef = useRef(0)
 
   // Detect mobile mode at 1000px breakpoint
   useEffect(() => {
@@ -110,59 +124,63 @@ export function EffectScene() {
     return () => window.removeEventListener("resize", checkMobile)
   }, [])
 
-  // Track scroll progress on mobile
+  // Track scroll on mobile: gaze progress + canvas parallax, all imperative
   useEffect(() => {
     if (!isMobile) return
     const handleScroll = () => {
       const maxScroll = document.documentElement.scrollHeight - window.innerHeight
       if (maxScroll > 0) {
-        setScrollProgress(window.scrollY / maxScroll)
+        scrollProgressRef.current = window.scrollY / maxScroll
       }
-      setScrollY(window.scrollY)
+      if (canvasWrapRef.current) {
+        canvasWrapRef.current.style.transform = `translateY(${-window.scrollY * 0.7}px)`
+      }
     }
+    handleScroll()
     window.addEventListener("scroll", handleScroll, { passive: true })
     return () => window.removeEventListener("scroll", handleScroll)
   }, [isMobile])
 
+  // Desktop: one mousemove listener drives glow, gaze, and heading gradient
   useEffect(() => {
-    if (isMobile) return // Mouse tracking not needed on mobile
+    if (isMobile) return
 
     const handleMouseMove = (e: MouseEvent) => {
-      if (containerRef.current) {
-        const rect = containerRef.current.getBoundingClientRect()
+      const container = containerRef.current
+      if (container) {
+        const rect = container.getBoundingClientRect()
         const x = e.clientX - rect.left
         const y = rect.height - (e.clientY - rect.top)
-        setMousePos(new Vector2(x, y))
-
-        // Normalized -1 to 1 range for rotation
-        const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1
-        const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1
-        setNormalizedMouse(new Vector2(nx, ny))
+        glowPos.set(x, y)
+        normalizedMouse.set(
+          ((e.clientX - rect.left) / rect.width) * 2 - 1,
+          ((e.clientY - rect.top) / rect.height) * 2 - 1
+        )
+      }
+      if (textRef.current) {
+        const tr = textRef.current.getBoundingClientRect()
+        textRef.current.style.setProperty("--mx", `${e.clientX - tr.left}px`)
+        textRef.current.style.setProperty("--my", `${e.clientY - tr.top}px`)
       }
     }
 
-    const container = containerRef.current
-    if (container) {
-      container.addEventListener("mousemove", handleMouseMove)
-      return () => container.removeEventListener("mousemove", handleMouseMove)
-    }
-  }, [isMobile])
+    window.addEventListener("mousemove", handleMouseMove)
+    return () => window.removeEventListener("mousemove", handleMouseMove)
+  }, [isMobile, glowPos, normalizedMouse])
 
   // Track resolution
   useEffect(() => {
-    const container = containerRef.current
-    if (container) {
-      const rect = container.getBoundingClientRect()
-      setResolution(new Vector2(rect.width, rect.height))
-
-      const handleResize = () => {
+    const measure = () => {
+      const container = containerRef.current
+      if (container) {
         const rect = container.getBoundingClientRect()
-        setResolution(new Vector2(rect.width, rect.height))
+        resolution.set(rect.width, rect.height)
       }
-      window.addEventListener("resize", handleResize)
-      return () => window.removeEventListener("resize", handleResize)
     }
-  }, [])
+    measure()
+    window.addEventListener("resize", measure)
+    return () => window.removeEventListener("resize", measure)
+  }, [resolution])
 
   // Orbital light animation for mobile (replaces mouse-following glow)
   useEffect(() => {
@@ -199,12 +217,13 @@ export function EffectScene() {
       if (containerRef.current) {
         const rect = containerRef.current.getBoundingClientRect()
         const containerYFromTop = orbYFromTop - rect.top
-        setMousePos(new Vector2(orbX, rect.height - containerYFromTop))
+        glowPos.set(orbX, rect.height - containerYFromTop)
       }
 
       if (textRef.current) {
         const textRect = textRef.current.getBoundingClientRect()
-        setTextRelMouse({ x: orbX - textRect.left, y: orbYFromTop - textRect.top })
+        textRef.current.style.setProperty("--mx", `${orbX - textRect.left}px`)
+        textRef.current.style.setProperty("--my", `${orbYFromTop - textRect.top}px`)
       }
 
       animId = requestAnimationFrame(animate)
@@ -212,24 +231,7 @@ export function EffectScene() {
 
     animId = requestAnimationFrame(animate)
     return () => cancelAnimationFrame(animId)
-  }, [isMobile])
-
-  const textRef = useRef<HTMLHeadingElement>(null)
-  const [textRelMouse, setTextRelMouse] = useState({ x: -9999, y: -9999 })
-
-  // Track mouse relative to text element (desktop only; mobile uses orbital animation)
-  useEffect(() => {
-    if (isMobile) return
-
-    const updateTextMouse = (e: MouseEvent) => {
-      if (textRef.current) {
-        const rect = textRef.current.getBoundingClientRect()
-        setTextRelMouse({ x: e.clientX - rect.left, y: e.clientY - rect.top })
-      }
-    }
-    window.addEventListener("mousemove", updateTextMouse)
-    return () => window.removeEventListener("mousemove", updateTextMouse)
-  }, [isMobile])
+  }, [isMobile, glowPos])
 
   const baseStyle: React.CSSProperties = {
     fontFamily: "system-ui, -apple-system, sans-serif",
@@ -245,14 +247,17 @@ export function EffectScene() {
     WebkitTextFillColor: "transparent",
   }
 
+  // Gradient center follows --mx/--my custom properties, set imperatively
   const brianStyle: React.CSSProperties = {
     ...baseStyle,
-    backgroundImage: `radial-gradient(circle 250px at ${textRelMouse.x}px ${textRelMouse.y}px, #F5E6D0, #CDB297 35%, #8B7355 70%)`,
+    backgroundImage:
+      "radial-gradient(circle 250px at var(--mx, -9999px) var(--my, -9999px), #F5E6D0, #CDB297 35%, #8B7355 70%)",
   }
 
   const onlineStyle: React.CSSProperties = {
     ...baseStyle,
-    backgroundImage: `radial-gradient(circle 250px at ${textRelMouse.x}px ${textRelMouse.y}px, #CDB297, #9A8468 35%, #6B5D4A 70%)`,
+    backgroundImage:
+      "radial-gradient(circle 250px at var(--mx, -9999px) var(--my, -9999px), #CDB297, #9A8468 35%, #6B5D4A 70%)",
   }
 
   return (
@@ -283,66 +288,74 @@ export function EffectScene() {
         <div style={onlineStyle}>online</div>
       </div>
       <Terminal isMobile={isMobile} />
-      <Canvas
-        camera={{ position: [0, 0, 5], fov: 50 }}
+      <div
+        ref={canvasWrapRef}
         style={{
-          background: "#000000",
-          position: "absolute",
+          position: isMobile ? "fixed" : "absolute",
           top: 0,
           left: 0,
           width: "100%",
           height: isMobile ? "100vh" : "100%",
-          ...(isMobile ? {
-            position: "fixed" as const,
-            top: 0,
-            transform: `translateY(${-scrollY * 0.7}px)`,
-            willChange: "transform",
-          } : {}),
+          zIndex: 0,
+          ...(isMobile ? { willChange: "transform" } : {}),
         }}
       >
-        <color attach="background" args={["#3a3530"]} />
+        <Canvas
+          camera={{ position: [0, 0, 5], fov: 50 }}
+          style={{
+            background: "#000000",
+            width: "100%",
+            height: "100%",
+          }}
+        >
+          <color attach="background" args={["#3a3530"]} />
 
-        <ambientLight intensity={2} />
-        <directionalLight position={[0, 0, 5]} intensity={1} />
+          <ambientLight intensity={2} />
+          <directionalLight position={[0, 0, 5]} intensity={1} />
 
-        <FacePortrait normalizedMouse={normalizedMouse} isMobile={isMobile} scrollProgress={scrollProgress} />
-
-        <EffectComposer>
-          <AsciiEffect
-            style="standard"
-            cellSize={10}
-            invert={false}
-            color={true}
-            resolution={resolution}
-            mousePos={mousePos}
-            postfx={{
-              scanlineIntensity: 0,
-              scanlineCount: 200,
-              targetFPS: 0,
-              jitterIntensity: 0,
-              jitterSpeed: 1,
-              mouseGlowEnabled: true,
-              mouseGlowRadius: 75,
-              mouseGlowIntensity: 0.05,
-              vignetteIntensity: 0.4,
-              vignetteRadius: 0.0,
-              colorPalette: 0,
-              curvature: 0,
-              aberrationStrength: 0,
-              noiseIntensity: 0,
-              noiseScale: 1,
-              noiseSpeed: 1,
-              waveAmplitude: 0,
-              waveFrequency: 10,
-              waveSpeed: 1,
-              glitchIntensity: 0,
-              glitchFrequency: 0,
-              brightnessAdjust: 0,
-              contrastAdjust: 1,
-            }}
+          <FacePortrait
+            normalizedMouse={normalizedMouse}
+            isMobile={isMobile}
+            scrollProgressRef={scrollProgressRef}
           />
-        </EffectComposer>
-      </Canvas>
+
+          <EffectComposer>
+            <AsciiEffect
+              style="standard"
+              cellSize={10}
+              invert={false}
+              color={true}
+              resolution={resolution}
+              mousePos={glowPos}
+              postfx={{
+                scanlineIntensity: 0,
+                scanlineCount: 200,
+                targetFPS: 0,
+                jitterIntensity: 0,
+                jitterSpeed: 1,
+                mouseGlowEnabled: true,
+                mouseGlowRadius: 75,
+                mouseGlowIntensity: 0.05,
+                vignetteIntensity: 0.4,
+                vignetteRadius: 0.0,
+                colorPalette: 0,
+                curvature: 0,
+                aberrationStrength: 0,
+                noiseIntensity: 0,
+                noiseScale: 1,
+                noiseSpeed: 1,
+                waveAmplitude: 0,
+                waveFrequency: 10,
+                waveSpeed: 1,
+                glitchIntensity: 0,
+                glitchFrequency: 0,
+                brightnessAdjust: 0,
+                contrastAdjust: 1,
+              }}
+            />
+          </EffectComposer>
+        </Canvas>
+      </div>
     </div>
   )
 }
