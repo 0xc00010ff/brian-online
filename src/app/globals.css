@@ -47,23 +47,3 @@ body {
 *::-webkit-scrollbar-track {
   background: transparent;
 }
-
-@media (max-width: 1000px) {
-  html {
-    height: auto;
-    min-height: 100%;
-    overflow-y: scroll;
-    overflow-x: hidden;
-  }
-
-  body {
-    height: auto;
-    min-height: 100%;
-    overflow: visible;
-  }
-
-  canvas {
-    touch-action: pan-y !important;
-    pointer-events: none !important;
-  }
-}
